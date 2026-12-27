@@ -1746,25 +1746,163 @@ button {
    Coupon Calendar View
    ========================================================================== */
 
-.md-calendar-list {
+.md-cal-list {
   display: flex;
   flex-direction: column;
   gap: var(--md-sys-space-4);
 }
 
-.md-calendar-month {
+.md-cal-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--md-sys-space-1) var(--md-sys-space-3);
+  padding: 0 var(--md-sys-space-1);
+  color: var(--md-sys-color-on-surface);
+}
+
+.md-cal-group {
   overflow: hidden;
 }
 
-.md-calendar-month-header {
+.md-cal-group-header {
   padding: var(--md-sys-space-3) var(--md-sys-space-4);
   background-color: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--md-sys-space-3);
+  gap: var(--md-sys-space-1) var(--md-sys-space-3);
   flex-wrap: wrap;
+}
+
+.md-cal-group.is-attention {
+  border-color: var(--md-sys-color-error);
+}
+
+.md-cal-group.is-attention .md-cal-group-header {
+  background-color: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  border-bottom-color: var(--md-sys-color-error);
+}
+
+.md-cal-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-space-2);
+}
+
+.md-cal-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.md-cal-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--md-sys-space-4);
+  row-gap: var(--md-sys-space-2);
+  padding: var(--md-sys-space-3) var(--md-sys-space-4);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.md-cal-row:last-child {
+  border-bottom: none;
+}
+
+.md-cal-date {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+}
+
+.md-cal-date .md-title-large {
+  line-height: 24px;
+}
+
+.md-cal-row.is-today .md-cal-date {
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.md-cal-row.is-overdue .md-cal-date {
+  background-color: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+}
+
+.md-cal-row.is-paid .md-cal-date {
+  background-color: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.md-cal-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.md-cal-name {
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.md-cal-row.is-paid .md-cal-name {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.md-cal-meta {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.md-cal-badge {
+  margin-top: var(--md-sys-space-1);
+}
+
+.md-cal-trailing {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-space-4);
+  justify-content: flex-end;
+}
+
+.md-cal-trailing .md-btn {
+  min-width: 128px;
+}
+
+.md-cal-footnote {
+  margin: 0;
+  text-align: center;
+}
+
+@media (max-width: 599px) {
+  .md-cal-row {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .md-cal-trailing {
+    grid-column: 2 / 3;
+    justify-content: space-between;
+  }
 }
 
 .md-list-item {
