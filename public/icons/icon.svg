@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="108" fill="#0f4c5c"/>
+  <rect x="44" y="44" width="424" height="424" rx="78" fill="none" stroke="rgba(246,245,240,0.22)" stroke-width="6"/>
+  <!-- Stylized Strike-to-KO Barrier Gauge -->
+  <rect x="96" y="328" width="80" height="22" rx="11" fill="#f87171"/>
+  <rect x="176" y="328" width="160" height="22" fill="#94a3b8"/>
+  <rect x="336" y="328" width="80" height="22" rx="11" fill="#34d399"/>
+  <circle cx="316" cy="339" r="22" fill="#f6f5f0" stroke="#0f4c5c" stroke-width="8"/>
+  <!-- Monogram -->
+  <text x="256" y="256" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="152" font-weight="600" fill="#f6f5f0" letter-spacing="-4">FCN</text>
+</svg>

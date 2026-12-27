@@ -1,0 +1,150 @@
+{
+  "updatedAt": "2026-12-27T03:07:41.265Z",
+  "source": "Yahoo Finance (Market Close)",
+  "quotes": {
+    "AMD": {
+      "ticker": "AMD",
+      "price": 481.1,
+      "previousClose": 507.18,
+      "change": -26.08,
+      "changePercent": -5.14,
+      "currency": "USD",
+      "shortName": "Advanced Micro Devices, Inc.",
+      "exchangeName": "NMS",
+      "marketTime": "2026-12-24T18:00:01.000Z",
+      "fetchedAt": "2026-12-27T03:07:37.384Z"
+    },
+    "AMZN": {
+      "ticker": "AMZN",
+      "price": 274.21,
+      "previousClose": 259.43,
+      "change": 14.78,
+      "changePercent": 5.7,
+      "currency": "USD",
+      "shortName": "Amazon.com, Inc.",
+      "exchangeName": "NMS",
+      "marketTime": "2026-12-24T18:00:01.000Z",
+      "fetchedAt": "2026-12-27T03:07:37.869Z"
+    },
+    "ASML": {
+      "ticker": "ASML",
+      "price": 1344.54,
+      "previousClose": 1396.2,
+      "change": -51.66,
+      "changePercent": -3.7,
+      "currency": "USD",
+      "shortName": "ASML Holding N.V. - New York Re",
+      "exchangeName": "NMS",
+      "marketTime": "2026-12-24T18:00:01.000Z",
+      "fetchedAt": "2026-12-27T03:07:38.214Z"
+    },
+    "GOOGL": {
+      "ticker": "GOOGL",
+      "price": 292.91,
+      "previousClose": 279.92,
+      "change": 12.99,
+      "changePercent": 4.64,
+      "currency": "USD",
+      "shortName": "Alphabet Inc.",
+      "exchangeName": "NMS",
+      "marketTime": "2026-12-24T18:00:01.000Z",
+      "fetchedAt": "2026-12-27T03:07:38.602Z"
+    },
+    "META": {
+      "ticker": "META",
+      "price": 736.89,
+      "previousClose": 703.8,
+      "change": 33.09,
+      "changePercent": 4.7,
+      "currency": "USD",
+      "shortName": "Meta Platforms, Inc.",
+      "exchangeName": "NMS",
+      "marketTime": "2026-12-24T18:00:01.000Z",
+      "fetchedAt": "2026-12-27T03:07:38.922Z"
+    },
+    "MSFT": {
+      "ticker": "MSFT",
+      "price": 466.63,
+      "previousClose": 439.2,
+      "change": 27.43,
+      "changePercent": 6.25,
+      "currency": "USD",
+      "shortName": "Microsoft Corporation",
+      "exchangeName": "NMS",
+      "marketTime": "2026-12-24T18:00:01.000Z",
+      "fetchedAt": "2026-12-27T03:07:39.267Z"
+    },
+    "NFLX": {
+      "ticker": "NFLX",
+      "price": 65.59,
+      "previousClose": 60.48,
+      "change": 5.11,
+      "changePercent": 8.45,
+      "currency": "USD",
+      "shortName": "Netflix, Inc.",
+      "exchangeName": "NMS",
+      "marketTime": "2026-12-24T18:00:00.000Z",
+      "fetchedAt": "2026-12-27T03:07:39.598Z"
+    },
+    "NVDA": {
+      "ticker": "NVDA",
+      "price": 141.83,
+      "previousClose": 137.77,
+      "change": 4.06,
+      "changePercent": 2.95,
+      "currency": "USD",
+      "shortName": "NVIDIA Corporation",
+      "exchangeName": "NMS",
+      "marketTime": "2026-12-24T18:00:00.000Z",
+      "fetchedAt": "2026-12-27T03:07:39.890Z"
+    },
+    "ORCL": {
+      "ticker": "ORCL",
+      "price": 120.04,
+      "previousClose": 120.01,
+      "change": 0.03,
+      "changePercent": 0.02,
+      "currency": "USD",
+      "shortName": "Oracle Corporation",
+      "exchangeName": "NYQ",
+      "marketTime": "2026-12-24T18:02:00.000Z",
+      "fetchedAt": "2026-12-27T03:07:40.219Z"
+    },
+    "PLTR": {
+      "ticker": "PLTR",
+      "price": 208.16,
+      "previousClose": 194.8,
+      "change": 13.36,
+      "changePercent": 6.86,
+      "currency": "USD",
+      "shortName": "Palantir Technologies Inc.",
+      "exchangeName": "NMS",
+      "marketTime": "2026-12-24T18:00:00.000Z",
+      "fetchedAt": "2026-12-27T03:07:40.577Z"
+    },
+    "TSLA": {
+      "ticker": "TSLA",
+      "price": 393.52,
+      "previousClose": 376.03,
+      "change": 17.49,
+      "changePercent": 4.65,
+      "currency": "USD",
+      "shortName": "Tesla, Inc.",
+      "exchangeName": "NMS",
+      "marketTime": "2026-12-24T18:00:00.000Z",
+      "fetchedAt": "2026-12-27T03:07:40.886Z"
+    },
+    "TSM": {
+      "ticker": "TSM",
+      "price": 348.11,
+      "previousClose": 357.07,
+      "change": -8.96,
+      "changePercent": -2.51,
+      "currency": "USD",
+      "shortName": "Taiwan Semiconductor Manufactur",
+      "exchangeName": "NYQ",
+      "marketTime": "2026-12-24T18:00:02.000Z",
+      "fetchedAt": "2026-12-27T03:07:41.191Z"
+    }
+  }
+}
