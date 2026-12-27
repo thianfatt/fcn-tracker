@@ -1,15 +1,16 @@
-import { Check } from 'lucide-react';
 import type { FixedCouponNote } from '../../shared/types.ts';
 import {
   diffIsoDays,
   formatCurrency,
   getCouponAmount,
 } from '../../shared/fcnCalculations.ts';
+import { Icon } from './Icon.tsx';
 
 interface CouponCalendarViewProps {
   notes: FixedCouponNote[];
   todayIso: string;
   onTogglePaid: (noteId: string, distributionDate: string, nextPaid: boolean) => void;
+  onAddNote?: () => void;
 }
 
 interface CalendarRow {
@@ -40,6 +41,7 @@ export function CouponCalendarView({
   notes,
   todayIso,
   onTogglePaid,
+  onAddNote,
 }: CouponCalendarViewProps) {
   const rows: CalendarRow[] = [];
 
@@ -75,15 +77,34 @@ export function CouponCalendarView({
 
   if (grouped.size === 0) {
     return (
-      <div className="empty-state">
-        <h2>No coupon distributions scheduled</h2>
-        <p>Add a Fixed Coupon Note to view its 12-month coupon distribution schedule here.</p>
-      </div>
+      <section className="md-empty-state" aria-label="Empty Coupon Calendar">
+        <div className="md-empty-icon-circle">
+          <Icon name="calendar_month" size={48} />
+        </div>
+        <h2 className="md-title-medium" style={{ margin: 0 }}>
+          No coupon distributions scheduled
+        </h2>
+        <p className="md-body-medium md-empty-description">
+          Add a Fixed Coupon Note to view its 12-month coupon distribution schedule here.
+        </p>
+        {onAddNote && (
+          <div className="md-empty-actions">
+            <button
+              type="button"
+              className="md-btn md-btn-filled has-leading-icon"
+              onClick={onAddNote}
+            >
+              <Icon name="add" size={18} />
+              Add FCN
+            </button>
+          </div>
+        )}
+      </section>
     );
   }
 
   return (
-    <section className="calendar-section" aria-label="12-Month Coupon Distribution Schedule">
+    <section className="md-calendar-list" aria-label="12-Month Coupon Distribution Schedule">
       {Array.from(grouped.entries()).map(([monthKey, monthRows]) => {
         const totalsByCcy = new Map<string, number>();
         for (const r of monthRows) {
@@ -94,12 +115,10 @@ export function CouponCalendarView({
           .join(' · ');
 
         return (
-          <div key={monthKey} className="calendar-month-card">
-            <div className="calendar-month-header">
-              <span className="calendar-month-title">{formatMonthHeading(monthKey)}</span>
-              <span className="mono" style={{ fontSize: 13, fontWeight: 700 }}>
-                {totalsLabel}
-              </span>
+          <article key={monthKey} className="md-card-outlined md-calendar-month">
+            <div className="md-calendar-month-header">
+              <span className="md-title-medium">{formatMonthHeading(monthKey)}</span>
+              <span className="md-title-small tabular-nums">{totalsLabel}</span>
             </div>
 
             {monthRows.map((row) => {
@@ -109,56 +128,77 @@ export function CouponCalendarView({
               return (
                 <div
                   key={`${row.noteId}:${row.distributionDate}:${row.monthIndex}`}
-                  className="calendar-row"
-                  style={
-                    isDueToday
-                      ? { background: 'var(--warn-bg)' }
-                      : isOverdue
-                        ? { background: 'var(--strike-bg)' }
-                        : undefined
-                  }
+                  className={`md-list-item${
+                    isDueToday ? ' is-due-today' : isOverdue ? ' is-overdue' : ''
+                  }`}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                    <span className="mono" style={{ fontWeight: 700, minWidth: 96 }}>
-                      {row.distributionDate}
-                    </span>
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{row.noteName}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        Month {row.monthIndex} of {row.totalMonths}
+                  <div className="md-list-item-leading">
+                    <div
+                      className={`md-list-avatar${
+                        row.paid
+                          ? ' is-tertiary'
+                          : isOverdue
+                            ? ' is-error'
+                            : isDueToday
+                              ? ''
+                              : ' is-secondary'
+                      }`}
+                    >
+                      <Icon
+                        name={
+                          row.paid
+                            ? 'check_circle'
+                            : isOverdue
+                              ? 'priority_high'
+                              : isDueToday
+                                ? 'notifications_active'
+                                : 'event'
+                        }
+                        filled={row.paid || isDueToday}
+                        size={20}
+                      />
+                    </div>
+                    <div className="md-list-item-text">
+                      <div className="md-body-large" style={{ fontWeight: 500 }}>
+                        {row.noteName}
+                      </div>
+                      <div className="md-body-small md-text-muted tabular-nums">
+                        {row.distributionDate} · Month {row.monthIndex} of {row.totalMonths}
                         {row.issuer ? ` · ${row.issuer}` : ''}
                       </div>
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    {isDueToday && <span className="badge badge-warn">Due Today</span>}
+                  <div className="md-list-item-trailing">
+                    {isDueToday && <span className="md-badge md-badge-primary">Due Today</span>}
                     {isOverdue && (
-                      <span className="badge badge-strike">
+                      <span className="md-badge md-badge-error">
                         {Math.abs(row.daysUntil)}d Overdue
                       </span>
                     )}
                     {!row.paid && row.daysUntil > 0 && (
-                      <span className="badge badge-neutral">In {row.daysUntil}d</span>
+                      <span className="md-badge md-badge-neutral">In {row.daysUntil}d</span>
                     )}
 
-                    <span className="mono" style={{ fontWeight: 700, minWidth: 100, textAlign: 'right' }}>
+                    <span className="md-title-small tabular-nums">
                       {formatCurrency(row.amount, row.currency)}
                     </span>
 
                     <button
                       type="button"
-                      className={`coupon-check-btn ${row.paid ? 'paid' : ''}`}
+                      className={`md-btn ${
+                        row.paid ? 'md-btn-tonal' : 'md-btn-outlined'
+                      } has-leading-icon`}
                       onClick={() => onTogglePaid(row.noteId, row.distributionDate, !row.paid)}
                     >
-                      <Check size={12} />
+                      <Icon name={row.paid ? 'check' : 'task_alt'} size={18} />
                       {row.paid ? 'Paid' : 'Mark Paid'}
                     </button>
                   </div>
                 </div>
               );
             })}
-          </div>
+          </article>
         );
       })}
     </section>

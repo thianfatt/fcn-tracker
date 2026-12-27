@@ -18,21 +18,21 @@ export function StockGaugeBar({ evaluation }: StockGaugeBarProps) {
       : `Strike: ${formatNumber(stock.strikePrice)} | KO: ${formatNumber(stock.knockOutPrice)}`;
 
   return (
-    <div className="gauge-wrap" title={tooltip}>
-      <div className="gauge-track" aria-label={tooltip}>
-        <div className="gauge-zone-strike" />
-        <div className="gauge-zone-mid" />
-        <div className="gauge-zone-ko" />
-        <div className="gauge-tick gauge-tick-strike" />
-        <div className="gauge-tick gauge-tick-ko" />
+    <div className="md-gauge-wrap" title={tooltip}>
+      <div className="md-gauge-track" aria-label={tooltip}>
+        <div className="md-gauge-zone-strike" />
+        <div className="md-gauge-zone-mid" />
+        <div className="md-gauge-zone-ko" />
+        <div className="md-gauge-tick md-gauge-tick-strike" />
+        <div className="md-gauge-tick md-gauge-tick-ko" />
         {gaugePercent !== null && status !== 'UNKNOWN' && (
           <div
-            className={`gauge-pin ${status}`}
+            className={`md-gauge-pin ${status}`}
             style={{ left: `${gaugePercent}%` }}
           />
         )}
       </div>
-      <div className="gauge-labels mono">
+      <div className="md-gauge-labels md-label-small tabular-nums">
         <span>Strike {formatNumber(stock.strikePrice)}</span>
         <span>KO {formatNumber(stock.knockOutPrice)}</span>
       </div>

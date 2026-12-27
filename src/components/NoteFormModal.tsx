@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { Calendar, Plus, Search, Trash2, X } from 'lucide-react';
 import type {
   CouponScheduleItem,
   Currency,
@@ -14,6 +13,7 @@ import {
   getLocalTodayIso,
 } from '../../shared/fcnCalculations.ts';
 import { fetchQuotes } from '../api/client.ts';
+import { Icon } from './Icon.tsx';
 
 interface NoteFormModalProps {
   initialNote?: FixedCouponNote | null;
@@ -130,7 +130,9 @@ export function NoteFormModal({ initialNote, onClose, onSave }: NoteFormModalPro
       const { quotes } = await fetchQuotes([symbol], true);
       const q = quotes[symbol];
       if (!q || q.price == null) {
-        setError(q?.error || `Could not fetch quote for ${symbol}. You can still enter levels manually.`);
+        setError(
+          q?.error || `Could not fetch quote for ${symbol}. You can still enter levels manually.`
+        );
       } else {
         const price = q.price;
         updateStock(stock.id, {
@@ -206,7 +208,7 @@ export function NoteFormModal({ initialNote, onClose, onSave }: NoteFormModalPro
 
   return (
     <div
-      className="modal-backdrop"
+      className="md-scrim"
       role="dialog"
       aria-modal="true"
       aria-labelledby="note-modal-title"
@@ -214,32 +216,56 @@ export function NoteFormModal({ initialNote, onClose, onSave }: NoteFormModalPro
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <form className="modal-dialog" onSubmit={handleSubmit} id="note-form">
-        <div className="modal-header">
-          <h2 className="modal-title" id="note-modal-title">
+      <form className="md-sheet-dialog" onSubmit={handleSubmit} id="note-form">
+        <div className="md-sheet-handle-wrap" aria-hidden="true">
+          <div className="md-sheet-handle" />
+        </div>
+
+        <div className="md-dialog-header">
+          <h2 className="md-headline-small" id="note-modal-title" style={{ margin: 0 }}>
             {initialNote ? 'Edit Fixed Coupon Note' : 'New Fixed Coupon Note'}
           </h2>
           <button
             type="button"
-            className="btn btn-icon btn-ghost"
+            className="md-icon-btn"
             aria-label="Close modal"
             onClick={onClose}
           >
-            <X size={18} />
+            <Icon name="close" size={24} />
           </button>
         </div>
 
-        <div className="modal-body">
-          {error && <div className="form-error">{error}</div>}
+        <div className="md-dialog-body">
+          {error && (
+            <div className="md-error-banner" role="alert">
+              <div className="md-error-banner-body">
+                <Icon name="error" size={20} />
+                <span className="md-body-medium">{error}</span>
+              </div>
+              <button
+                type="button"
+                className="md-icon-btn"
+                aria-label="Dismiss error"
+                onClick={() => setError(null)}
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </div>
+          )}
 
           {/* Note Terms */}
-          <section className="form-section">
-            <h3 className="form-section-title">Note Details</h3>
-            <div className="form-grid">
-              <div className="field" style={{ gridColumn: 'span 2' }}>
-                <label htmlFor="field-name">Note Name *</label>
+          <section className="md-form-section">
+            <h3 className="md-title-medium" style={{ margin: 0 }}>
+              Note Details
+            </h3>
+            <div className="md-form-grid">
+              <div className="md-field is-span-2">
+                <label className="md-field-label" htmlFor="field-name">
+                  Note Name *
+                </label>
                 <input
                   id="field-name"
+                  className="md-input"
                   type="text"
                   required
                   placeholder="e.g. US Mega-Cap Tech FCN"
@@ -247,10 +273,13 @@ export function NoteFormModal({ initialNote, onClose, onSave }: NoteFormModalPro
                   onChange={(e) => setName(e.target.value)}
                 />
               </div>
-              <div className="field">
-                <label htmlFor="field-issuer">Issuer / Bank</label>
+              <div className="md-field">
+                <label className="md-field-label" htmlFor="field-issuer">
+                  Issuer / Bank
+                </label>
                 <input
                   id="field-issuer"
+                  className="md-input"
                   type="text"
                   placeholder="e.g. UBS, DBS, Julius Baer"
                   value={issuer}
@@ -259,11 +288,14 @@ export function NoteFormModal({ initialNote, onClose, onSave }: NoteFormModalPro
               </div>
             </div>
 
-            <div className="form-grid">
-              <div className="field">
-                <label htmlFor="field-currency">Currency *</label>
+            <div className="md-form-grid">
+              <div className="md-field">
+                <label className="md-field-label" htmlFor="field-currency">
+                  Currency *
+                </label>
                 <select
                   id="field-currency"
+                  className="md-select"
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value as Currency)}
                 >
@@ -274,24 +306,26 @@ export function NoteFormModal({ initialNote, onClose, onSave }: NoteFormModalPro
                   ))}
                 </select>
               </div>
-              <div className="field">
-                <label htmlFor="field-notional">Notional Principal *</label>
+              <div className="md-field">
+                <label className="md-field-label" htmlFor="field-notional">
+                  Notional Principal *
+                </label>
                 <input
                   id="field-notional"
                   type="number"
                   step="any"
                   min="1"
                   required
-                  className="mono"
+                  className="md-input tabular-nums"
                   value={notional}
                   onChange={(e) => setNotional(e.target.value)}
                 />
               </div>
-              <div className="field">
-                <label htmlFor="field-rate">
-                  Annual Coupon Rate (%)*{' '}
-                  <span className="mono" style={{ color: 'var(--accent)', fontWeight: 700 }}>
-                    ({formatCurrency(estimatedMonthly, currency)}/mo)
+              <div className="md-field">
+                <label className="md-field-label" htmlFor="field-rate">
+                  <span>Annual Coupon Rate (%) *</span>
+                  <span className="md-badge md-badge-primary tabular-nums">
+                    {formatCurrency(estimatedMonthly, currency)}/mo
                   </span>
                 </label>
                 <input
@@ -301,43 +335,49 @@ export function NoteFormModal({ initialNote, onClose, onSave }: NoteFormModalPro
                   min="0"
                   max="200"
                   required
-                  className="mono"
+                  className="md-input tabular-nums"
                   value={annualCouponRate}
                   onChange={(e) => setAnnualCouponRate(e.target.value)}
                 />
               </div>
             </div>
 
-            <div className="form-grid">
-              <div className="field">
-                <label htmlFor="field-trade-date">Trade / Issue Date *</label>
+            <div className="md-form-grid">
+              <div className="md-field">
+                <label className="md-field-label" htmlFor="field-trade-date">
+                  Trade / Issue Date *
+                </label>
                 <input
                   id="field-trade-date"
                   type="date"
                   required
-                  className="mono"
+                  className="md-input tabular-nums"
                   value={tradeDate}
                   onChange={(e) => setTradeDate(e.target.value)}
                 />
               </div>
-              <div className="field">
-                <label htmlFor="field-noncall">Non-Call Period (Months)</label>
+              <div className="md-field">
+                <label className="md-field-label" htmlFor="field-noncall">
+                  Non-Call Period (Months)
+                </label>
                 <input
                   id="field-noncall"
                   type="number"
                   min="0"
                   max="12"
-                  className="mono"
+                  className="md-input tabular-nums"
                   value={nonCallMonths}
                   onChange={(e) => setNonCallMonths(e.target.value)}
                 />
               </div>
-              <div className="field">
-                <label htmlFor="field-isin">ISIN / Reference ID</label>
+              <div className="md-field">
+                <label className="md-field-label" htmlFor="field-isin">
+                  ISIN / Reference ID
+                </label>
                 <input
                   id="field-isin"
                   type="text"
-                  className="mono"
+                  className="md-input tabular-nums"
                   placeholder="Optional"
                   value={isin}
                   onChange={(e) => setIsin(e.target.value)}
@@ -347,169 +387,163 @@ export function NoteFormModal({ initialNote, onClose, onSave }: NoteFormModalPro
           </section>
 
           {/* Underlying Basket */}
-          <section className="form-section">
-            <div className="form-section-header">
-              <h3 className="form-section-title">
-                Underlying Stock Basket (Yahoo Finance Tickers)
+          <section className="md-form-section">
+            <div className="md-form-section-header">
+              <h3 className="md-title-medium" style={{ margin: 0 }}>
+                Underlying Stock Basket
               </h3>
               <button
                 type="button"
                 id="btn-add-stock-row"
-                className="btn btn-sm"
+                className="md-btn md-btn-tonal has-leading-icon"
                 onClick={() => setStocks((prev) => [...prev, makeEmptyStock()])}
               >
-                <Plus size={13} />
+                <Icon name="add" size={18} />
                 Add Stock
               </button>
             </div>
 
             {stocks.map((stock, idx) => (
-              <div key={stock.id} className="stock-editor-row">
-                <div className="field">
-                  <label>Ticker #{idx + 1} *</label>
-                  <div style={{ display: 'flex', gap: 4 }}>
+              <div key={stock.id} className="md-stock-editor-card">
+                <div className="md-stock-editor-grid">
+                  <div className="md-field">
+                    <label className="md-field-label">Ticker #{idx + 1} *</label>
+                    <div className="md-ticker-input-row">
+                      <input
+                        type="text"
+                        required
+                        className="md-input md-input-compact tabular-nums"
+                        placeholder="NVDA / 0700.HK"
+                        title="Yahoo Finance symbol, e.g. NVDA, 0700.HK, D05.SI"
+                        value={stock.ticker}
+                        onChange={(e) =>
+                          updateStock(stock.id, { ticker: e.target.value.toUpperCase() })
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="md-icon-btn is-tonal"
+                        title="Lookup price on Yahoo Finance and pre-fill 80% Strike / 105% KO"
+                        aria-label={`Lookup ${stock.ticker || `stock #${idx + 1}`}`}
+                        disabled={!stock.ticker.trim() || lookupBusyId === stock.id}
+                        onClick={() => void handleLookupTicker(stock)}
+                      >
+                        <Icon
+                          name={lookupBusyId === stock.id ? 'progress_activity' : 'search'}
+                          size={20}
+                          className={lookupBusyId === stock.id ? 'spin' : ''}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="md-field">
+                    <label className="md-field-label">Company Name</label>
                     <input
                       type="text"
-                      required
-                      className="mono"
-                      placeholder="NVDA / 0700.HK"
-                      title="Yahoo Finance symbol, e.g. NVDA, 0700.HK, D05.SI"
-                      value={stock.ticker}
-                      onChange={(e) =>
-                        updateStock(stock.id, { ticker: e.target.value.toUpperCase() })
-                      }
-                      style={{ flex: 1, minWidth: 0, fontSize: 12 }}
+                      className="md-input md-input-compact"
+                      placeholder="Optional"
+                      value={stock.name}
+                      onChange={(e) => updateStock(stock.id, { name: e.target.value })}
                     />
-                    <button
-                      type="button"
-                      className="btn btn-icon"
-                      title="Lookup price on Yahoo Finance and pre-fill 80% Strike / 105% KO"
-                      disabled={!stock.ticker.trim() || lookupBusyId === stock.id}
-                      onClick={() => void handleLookupTicker(stock)}
-                    >
-                      <Search size={14} />
-                    </button>
                   </div>
-                </div>
 
-                <div className="field">
-                  <label>Company Name</label>
-                  <input
-                    type="text"
-                    placeholder="Optional"
-                    value={stock.name}
-                    onChange={(e) => updateStock(stock.id, { name: e.target.value })}
-                  />
-                </div>
+                  <div className="md-field">
+                    <label className="md-field-label">Initial Price</label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      className="md-input md-input-compact tabular-nums"
+                      placeholder="Optional"
+                      value={stock.initialPrice}
+                      onChange={(e) => updateStock(stock.id, { initialPrice: e.target.value })}
+                    />
+                  </div>
 
-                <div className="field">
-                  <label>Initial Price</label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    className="mono"
-                    placeholder="Optional"
-                    value={stock.initialPrice}
-                    onChange={(e) => updateStock(stock.id, { initialPrice: e.target.value })}
-                  />
-                </div>
+                  <div className="md-field">
+                    <label className="md-field-label">Strike Price *</label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0.0001"
+                      required
+                      className="md-input md-input-compact tabular-nums"
+                      placeholder="95.00"
+                      value={stock.strikePrice}
+                      onChange={(e) => updateStock(stock.id, { strikePrice: e.target.value })}
+                    />
+                  </div>
 
-                <div className="field">
-                  <label>Strike Price *</label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0.0001"
-                    required
-                    className="mono"
-                    placeholder="95.00"
-                    value={stock.strikePrice}
-                    onChange={(e) => updateStock(stock.id, { strikePrice: e.target.value })}
-                  />
-                </div>
+                  <div className="md-field">
+                    <label className="md-field-label">Knock-Out *</label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0.0001"
+                      required
+                      className="md-input md-input-compact tabular-nums"
+                      placeholder="135.00"
+                      value={stock.knockOutPrice}
+                      onChange={(e) => updateStock(stock.id, { knockOutPrice: e.target.value })}
+                    />
+                  </div>
 
-                <div className="field">
-                  <label>Knock-Out Price *</label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0.0001"
-                    required
-                    className="mono"
-                    placeholder="135.00"
-                    value={stock.knockOutPrice}
-                    onChange={(e) => updateStock(stock.id, { knockOutPrice: e.target.value })}
-                  />
+                  <button
+                    type="button"
+                    className="md-icon-btn is-danger"
+                    aria-label={`Remove stock #${idx + 1}`}
+                    disabled={stocks.length <= 1}
+                    onClick={() =>
+                      setStocks((prev) => prev.filter((item) => item.id !== stock.id))
+                    }
+                  >
+                    <Icon name="delete" size={20} />
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  className="btn btn-icon btn-danger-ghost"
-                  aria-label={`Remove stock #${idx + 1}`}
-                  disabled={stocks.length <= 1}
-                  onClick={() =>
-                    setStocks((prev) => prev.filter((item) => item.id !== stock.id))
-                  }
-                >
-                  <Trash2 size={15} />
-                </button>
               </div>
             ))}
           </section>
 
           {/* 12-Month Fixed Coupon Distribution Dates */}
-          <section className="form-section">
-            <div className="form-section-header" style={{ flexWrap: 'wrap' }}>
-              <h3 className="form-section-title">12-Month Coupon Distribution Dates</h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <section className="md-form-section">
+            <div className="md-form-section-header">
+              <h3 className="md-title-medium" style={{ margin: 0 }}>
+                12-Month Coupon Distribution Dates
+              </h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <input
                   id="field-first-coupon-date"
                   type="date"
-                  className="mono"
+                  className="md-input md-input-compact tabular-nums"
+                  style={{ width: 'auto' }}
                   value={firstCouponDate}
                   onChange={(e) => setFirstCouponDate(e.target.value)}
-                  style={{
-                    height: 30,
-                    padding: '0 8px',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 6,
-                    fontSize: 12,
-                  }}
                 />
                 <button
                   type="button"
                   id="btn-generate-coupons"
-                  className="btn btn-sm"
+                  className="md-btn md-btn-outlined has-leading-icon"
                   onClick={handleGenerate12Dates}
                 >
-                  <Calendar size={12} />
+                  <Icon name="calendar_month" size={18} />
                   Generate 12 Monthly Dates
                 </button>
               </div>
             </div>
 
-            <div className="coupon-editor-grid">
+            <div className="md-coupon-editor-grid">
               {coupons.map((coupon, idx) => (
-                <div key={idx} className="coupon-editor-cell">
-                  <label
-                    htmlFor={`coupon-date-${idx}`}
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: 'var(--text-muted)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                    }}
-                  >
+                <div key={idx} className="md-coupon-editor-cell">
+                  <label htmlFor={`coupon-date-${idx}`} className="md-field-label">
                     <span>Month {idx + 1}</span>
-                    {coupon.paid && <span style={{ color: 'var(--ko-text)' }}>Paid</span>}
+                    {coupon.paid && <span className="md-text-positive">Paid</span>}
                   </label>
                   <input
                     id={`coupon-date-${idx}`}
                     type="date"
                     required
-                    className="mono"
+                    className="md-input md-input-compact tabular-nums"
                     value={coupon.distributionDate}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -517,25 +551,20 @@ export function NoteFormModal({ initialNote, onClose, onSave }: NoteFormModalPro
                         prev.map((c, i) => (i === idx ? { ...c, distributionDate: val } : c))
                       );
                     }}
-                    style={{
-                      height: 32,
-                      padding: '0 8px',
-                      border: '1px solid var(--border-subtle)',
-                      borderRadius: 5,
-                      background: '#fff',
-                      fontSize: 12,
-                    }}
                   />
                 </div>
               ))}
             </div>
           </section>
 
-          <section className="form-section">
-            <div className="field">
-              <label htmlFor="field-memo">Memo / Term Sheet Notes</label>
+          <section className="md-form-section">
+            <div className="md-field">
+              <label className="md-field-label" htmlFor="field-memo">
+                Memo / Term Sheet Notes
+              </label>
               <textarea
                 id="field-memo"
+                className="md-textarea"
                 rows={2}
                 placeholder="Optional notes on observation dates, memory features, or settlement terms..."
                 value={notesMemo}
@@ -545,18 +574,18 @@ export function NoteFormModal({ initialNote, onClose, onSave }: NoteFormModalPro
           </section>
         </div>
 
-        <div className="modal-footer">
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            Notifications automatically alert on each unpaid distribution date.
+        <div className="md-dialog-footer">
+          <span className="md-body-small md-text-muted">
+            Notifications alert automatically on each unpaid distribution date.
           </span>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="btn" onClick={onClose}>
+          <div className="md-dialog-footer-actions">
+            <button type="button" className="md-btn md-btn-text" onClick={onClose}>
               Cancel
             </button>
             <button
               type="submit"
               id="btn-save-note"
-              className="btn btn-primary"
+              className="md-btn md-btn-filled"
               disabled={submitting}
             >
               {submitting ? 'Saving...' : initialNote ? 'Save Changes' : 'Create FCN'}

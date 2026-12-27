@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { ClipboardPaste, Upload, X } from 'lucide-react';
 import type { NoteCreateInput } from '../../shared/types.ts';
+import { Icon } from './Icon.tsx';
 
 interface ImportModalProps {
   onClose: () => void;
@@ -63,7 +63,7 @@ export function ImportModal({ onClose, onImport }: ImportModalProps) {
 
   return (
     <div
-      className="modal-backdrop"
+      className="md-scrim"
       role="dialog"
       aria-modal="true"
       aria-labelledby="import-modal-title"
@@ -71,35 +71,56 @@ export function ImportModal({ onClose, onImport }: ImportModalProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-dialog" style={{ maxWidth: 560 }}>
-        <div className="modal-header">
-          <h2 className="modal-title" id="import-modal-title">
+      <div className="md-sheet-dialog is-compact">
+        <div className="md-sheet-handle-wrap" aria-hidden="true">
+          <div className="md-sheet-handle" />
+        </div>
+
+        <div className="md-dialog-header">
+          <h2 className="md-headline-small" id="import-modal-title" style={{ margin: 0 }}>
             Import Portfolio JSON
           </h2>
           <button
             type="button"
-            className="btn btn-icon btn-ghost"
+            className="md-icon-btn"
             aria-label="Close import modal"
             onClick={onClose}
           >
-            <X size={18} />
+            <Icon name="close" size={24} />
           </button>
         </div>
 
-        <div className="modal-body">
-          {error && <div className="form-error">{error}</div>}
+        <div className="md-dialog-body">
+          {error && (
+            <div className="md-error-banner" role="alert">
+              <div className="md-error-banner-body">
+                <Icon name="error" size={20} />
+                <span className="md-body-medium">{error}</span>
+              </div>
+              <button
+                type="button"
+                className="md-icon-btn"
+                aria-label="Dismiss error"
+                onClick={() => setError(null)}
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </div>
+          )}
 
-          <section className="form-section">
-            <h3 className="form-section-title">Option 1 — Upload Backup File</h3>
+          <section className="md-form-section">
+            <h3 className="md-title-medium" style={{ margin: 0 }}>
+              Option 1 — Upload Backup File
+            </h3>
             <div>
               <button
                 id="btn-choose-json-file"
                 type="button"
-                className="btn"
+                className="md-btn md-btn-tonal has-leading-icon"
                 disabled={busy}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <Upload size={14} />
+                <Icon name="upload_file" size={18} />
                 Choose .json File
               </button>
               <input
@@ -112,59 +133,58 @@ export function ImportModal({ onClose, onImport }: ImportModalProps) {
             </div>
           </section>
 
-          <section className="form-section">
-            <h3 className="form-section-title">Option 2 — Paste Portfolio JSON</h3>
-            <div className="field">
-              <label htmlFor="field-paste-json">
+          <section className="md-form-section">
+            <h3 className="md-title-medium" style={{ margin: 0 }}>
+              Option 2 — Paste Portfolio JSON
+            </h3>
+            <div className="md-field">
+              <label className="md-field-label" htmlFor="field-paste-json">
                 Paste exported JSON directly (great for mobile setup)
               </label>
               <textarea
                 id="field-paste-json"
-                className="mono"
+                className="md-textarea code-mono"
                 rows={6}
                 placeholder='{"notes": [...]}'
                 value={pastedText}
                 onChange={(e) => setPastedText(e.target.value)}
-                style={{ fontSize: 12 }}
               />
             </div>
 
-            <label
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                fontSize: 12,
-                color: 'var(--text-secondary)',
-                cursor: 'pointer',
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={replaceExisting}
-                onChange={(e) => setReplaceExisting(e.target.checked)}
-              />
-              Replace existing notes instead of adding to them
+            <label className="md-switch-control">
+              <span className="md-switch">
+                <input
+                  type="checkbox"
+                  checked={replaceExisting}
+                  onChange={(e) => setReplaceExisting(e.target.checked)}
+                />
+                <span className="md-switch-track">
+                  <span className="md-switch-thumb">
+                    {replaceExisting && <Icon name="check" size={18} />}
+                  </span>
+                </span>
+              </span>
+              <span className="md-body-medium">
+                Replace existing notes instead of adding to them
+              </span>
             </label>
           </section>
         </div>
 
-        <div className="modal-footer">
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            Saved privately on your device.
-          </span>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="btn" onClick={onClose}>
+        <div className="md-dialog-footer">
+          <span className="md-body-small md-text-muted">Saved privately on your device.</span>
+          <div className="md-dialog-footer-actions">
+            <button type="button" className="md-btn md-btn-text" onClick={onClose}>
               Cancel
             </button>
             <button
               id="btn-import-pasted"
               type="button"
-              className="btn btn-primary"
+              className="md-btn md-btn-filled has-leading-icon"
               disabled={busy || !pastedText.trim()}
               onClick={() => void parseAndImport(pastedText)}
             >
-              <ClipboardPaste size={14} />
+              <Icon name="content_paste_go" size={18} />
               {busy ? 'Importing...' : 'Import Pasted JSON'}
             </button>
           </div>
