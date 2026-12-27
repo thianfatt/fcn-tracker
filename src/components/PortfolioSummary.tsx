@@ -1,5 +1,6 @@
 import type { NoteEvaluation } from '../../shared/types.ts';
 import { formatCurrency } from '../../shared/fcnCalculations.ts';
+import { Icon } from './Icon.tsx';
 
 interface PortfolioSummaryProps {
   evaluations: NoteEvaluation[];
@@ -56,15 +57,18 @@ export function PortfolioSummary({ evaluations }: PortfolioSummaryProps) {
   }
 
   return (
-    <section className="summary-strip" aria-label="Portfolio Summary">
-      <div className="summary-cell">
-        <span className="summary-label">Active Notional</span>
-        <div className="summary-value mono">
+    <section className="md-summary-grid" aria-label="Portfolio Summary">
+      <div className="md-card-elevated md-kpi-card">
+        <div className="md-kpi-header">
+          <span className="md-label-medium">Active Notional</span>
+          <Icon name="account_balance_wallet" size={20} />
+        </div>
+        <div className="md-headline-small md-kpi-value tabular-nums">
           {notionalTotals.length > 0 ? notionalTotals[0] : '—'}
         </div>
-        <div className="summary-sub">
+        <div className="md-body-small md-kpi-sub">
           {notionalTotals.length > 1 && (
-            <span className="mono">+ {notionalTotals.slice(1).join(' · ')}</span>
+            <span className="tabular-nums">+ {notionalTotals.slice(1).join(' · ')}</span>
           )}
           <span>
             {active.length} active note{active.length === 1 ? '' : 's'}
@@ -72,22 +76,33 @@ export function PortfolioSummary({ evaluations }: PortfolioSummaryProps) {
         </div>
       </div>
 
-      <div className="summary-cell">
-        <span className="summary-label">Next Coupon Distribution</span>
-        <div className="summary-value mono">
+      <div className="md-card-elevated md-kpi-card">
+        <div className="md-kpi-header">
+          <span className="md-label-medium">Next Coupon Distribution</span>
+          <Icon name="event" size={20} />
+        </div>
+        <div className="md-headline-small md-kpi-value tabular-nums">
           {soonest ? soonest.date : 'None scheduled'}
         </div>
-        <div className="summary-sub">
+        <div className="md-body-small md-kpi-sub">
           {soonest ? (
             <>
-              <span className={soonest.daysUntil === 0 ? 'badge badge-warn' : 'mono'}>
+              <span
+                className={
+                  soonest.daysUntil === 0
+                    ? 'md-badge md-badge-primary'
+                    : 'md-badge md-badge-secondary tabular-nums'
+                }
+              >
                 {soonest.daysUntil === 0
                   ? 'Due Today'
                   : soonest.daysUntil === 1
                     ? 'Tomorrow'
                     : `In ${soonest.daysUntil}d`}
               </span>
-              <span className="mono">{formatCurrency(soonest.amount, soonest.currency)}</span>
+              <span className="tabular-nums">
+                {formatCurrency(soonest.amount, soonest.currency)}
+              </span>
             </>
           ) : (
             <span>Add an active FCN to track dates</span>
@@ -95,31 +110,43 @@ export function PortfolioSummary({ evaluations }: PortfolioSummaryProps) {
         </div>
       </div>
 
-      <div className="summary-cell">
-        <span className="summary-label">Barrier Monitor</span>
-        <div className="summary-value" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="md-card-elevated md-kpi-card">
+        <div className="md-kpi-header">
+          <span className="md-label-medium">Barrier Monitor</span>
+          <Icon name="monitoring" size={20} />
+        </div>
+        <div className="md-kpi-value" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 4 }}>
           {belowStrikeNotes > 0 ? (
-            <span className="badge badge-strike">{belowStrikeNotes} Below Strike</span>
+            <span className="md-badge md-badge-error">
+              <Icon name="warning" size={18} />
+              {belowStrikeNotes} Below Strike
+            </span>
           ) : (
-            <span className="badge badge-range">0 Below Strike</span>
+            <span className="md-badge md-badge-secondary">0 Below Strike</span>
           )}
           {autocallReadyNotes > 0 && (
-            <span className="badge badge-ko">{autocallReadyNotes} Above KO</span>
+            <span className="md-badge md-badge-tertiary">
+              <Icon name="check_circle" size={18} />
+              {autocallReadyNotes} Above KO
+            </span>
           )}
         </div>
-        <div className="summary-sub">
+        <div className="md-body-small md-kpi-sub">
           <span>{onTrackNotes} on track within corridor</span>
         </div>
       </div>
 
-      <div className="summary-cell">
-        <span className="summary-label">Coupons Collected</span>
-        <div className="summary-value mono">
+      <div className="md-card-elevated md-kpi-card">
+        <div className="md-kpi-header">
+          <span className="md-label-medium">Coupons Collected</span>
+          <Icon name="payments" size={20} />
+        </div>
+        <div className="md-headline-small md-kpi-value tabular-nums">
           {paidTotals.length > 0 ? paidTotals[0] : formatCurrency(0, 'USD')}
         </div>
-        <div className="summary-sub">
+        <div className="md-body-small md-kpi-sub">
           {paidTotals.length > 1 ? (
-            <span className="mono">+ {paidTotals.slice(1).join(' · ')}</span>
+            <span className="tabular-nums">+ {paidTotals.slice(1).join(' · ')}</span>
           ) : (
             <span>
               {evaluations.reduce((sum, e) => sum + e.paidCount, 0)} distributions received

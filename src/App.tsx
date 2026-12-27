@@ -1,16 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  BellRing,
-  Check,
-  Download,
-  Plus,
-  RefreshCw,
-  Search,
-  Smartphone,
-  Sparkles,
-  Upload,
-  X,
-} from 'lucide-react';
 import type {
   FixedCouponNote,
   NoteCreateInput,
@@ -33,6 +21,8 @@ import {
 } from './api/client.ts';
 import { useCouponNotifications } from './hooks/useCouponNotifications.ts';
 import { usePwaInstall } from './hooks/usePwaInstall.ts';
+import { useTheme } from './hooks/useTheme.ts';
+import { Icon } from './components/Icon.tsx';
 import { NotificationCenter } from './components/NotificationCenter.tsx';
 import { PortfolioSummary } from './components/PortfolioSummary.tsx';
 import { NoteCard } from './components/NoteCard.tsx';
@@ -40,7 +30,7 @@ import { CouponCalendarView } from './components/CouponCalendarView.tsx';
 import { NoteFormModal } from './components/NoteFormModal.tsx';
 import { ImportModal } from './components/ImportModal.tsx';
 
-type ViewTab = 'portfolio' | 'calendar';
+type ViewTab = 'portfolio' | 'calendar' | 'alerts' | 'settings';
 type FilterMode = 'ALL' | 'ACTIVE' | 'BELOW_STRIKE' | 'ABOVE_KO' | 'CLOSED';
 
 interface ToastMessage {
@@ -49,6 +39,45 @@ interface ToastMessage {
   body: string;
 }
 
+interface NavDestination {
+  id: ViewTab;
+  domId: string;
+  label: string;
+  pageTitle: string;
+  icon: string;
+}
+
+const NAV_DESTINATIONS: NavDestination[] = [
+  {
+    id: 'portfolio',
+    domId: 'tab-portfolio',
+    label: 'Portfolio',
+    pageTitle: 'FCN Portfolio',
+    icon: 'account_balance_wallet',
+  },
+  {
+    id: 'calendar',
+    domId: 'tab-calendar',
+    label: 'Calendar',
+    pageTitle: 'Coupon Calendar',
+    icon: 'calendar_month',
+  },
+  {
+    id: 'alerts',
+    domId: 'tab-alerts',
+    label: 'Alerts',
+    pageTitle: 'Coupon Alerts',
+    icon: 'notifications',
+  },
+  {
+    id: 'settings',
+    domId: 'tab-settings',
+    label: 'Data',
+    pageTitle: 'Data & Settings',
+    icon: 'tune',
+  },
+];
+
 export function App() {
   const [notes, setNotes] = useState<FixedCouponNote[]>([]);
   const [quotes, setQuotes] = useState<Record<string, StockQuote>>({});
@@ -56,6 +85,7 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [refreshingQuotes, setRefreshingQuotes] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   const [activeTab, setActiveTab] = useState<ViewTab>('portfolio');
   const [filter, setFilter] = useState<FilterMode>('ALL');
@@ -66,16 +96,27 @@ export function App() {
   const [editingNote, setEditingNote] = useState<FixedCouponNote | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
+  const { theme, toggleTheme } = useTheme();
+
   const pushToast = useCallback((title: string, body: string) => {
     const id = `${Date.now()}-${Math.random()}`;
     setToasts((prev) => [...prev, { id, title, body }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 5000);
+    }, 4500);
   }, []);
 
   const notifications = useCouponNotifications(notes, pushToast);
   const pwa = usePwaInstall();
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 4);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const loadQuotesForNotes = useCallback(
     async (targetNotes: FixedCouponNote[], force: boolean = false) => {
@@ -96,6 +137,22 @@ export function App() {
     },
     []
   );
+
+  const loadInitialPortfolio = useCallback(async () => {
+    setLoading(true);
+    setErrorBanner(null);
+    try {
+      const loaded = await fetchNotes();
+      setNotes(loaded);
+      setLoading(false);
+      if (loaded.length > 0) {
+        void loadQuotesForNotes(loaded, false);
+      }
+    } catch (err: unknown) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to load notes.');
+      setLoading(false);
+    }
+  }, [loadQuotesForNotes]);
 
   // Initial load
   useEffect(() => {
@@ -252,6 +309,7 @@ export function App() {
     try {
       const seeded = await seedSampleNotes(notifications.todayIso);
       setNotes(seeded);
+      setActiveTab('portfolio');
       pushToast(
         'Sample Portfolio Loaded',
         `Loaded ${seeded.length} sample FCN${seeded.length === 1 ? '' : 's'} including a coupon due today.`
@@ -273,6 +331,7 @@ export function App() {
     a.download = `fcn-portfolio-${notifications.todayIso}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    pushToast('Portfolio Exported', `Saved ${notes.length} note(s) to JSON backup.`);
   }
 
   async function handleImportNotes(
@@ -281,13 +340,21 @@ export function App() {
   ) {
     const merged = await importNotes(rawList, replace);
     setNotes(merged);
+    setActiveTab('portfolio');
     pushToast('Portfolio Imported', `Imported ${rawList.length} note(s).`);
     void loadQuotesForNotes(merged, false);
+  }
+
+  function openNewNoteModal() {
+    setEditingNote(null);
+    setModalOpen(true);
   }
 
   const urgentAlerts = notifications.alerts.filter(
     (a) => a.kind === 'DUE_TODAY' || a.kind === 'OVERDUE_UNPAID'
   );
+  const alertBadgeCount =
+    urgentAlerts.length > 0 ? urgentAlerts.length : notifications.alerts.length;
 
   const formattedUpdatedAt = quotesUpdatedAt
     ? IS_STATIC_MODE
@@ -300,38 +367,118 @@ export function App() {
       : new Date(quotesUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     : null;
 
+  const activeDestination =
+    NAV_DESTINATIONS.find((d) => d.id === activeTab) ?? NAV_DESTINATIONS[0];
+
+  const showMobileFab =
+    !loading && notes.length > 0 && (activeTab === 'portfolio' || activeTab === 'calendar');
+
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="header-inner">
-          <div className="brand-group">
-            <h1 className="brand-title">FCN Tracker</h1>
-            <span className="brand-subtitle">
-              {IS_STATIC_MODE ? 'On-Device Portfolio' : 'Fixed Coupon Note Portfolio'}
-              {formattedUpdatedAt
-                ? ` · ${IS_STATIC_MODE ? 'Close' : 'Quotes'} ${formattedUpdatedAt}`
-                : ''}
+    <div className="md-shell">
+      {/* Tablet Navigation Rail (600-1023px) & Desktop Permanent Drawer (>=1024px) */}
+      <aside className="md-nav-side" aria-label="Primary Navigation">
+        <div className="md-nav-brand">
+          <div className="md-brand-mark" aria-hidden="true">
+            <Icon name="monitoring" size={24} />
+          </div>
+          <div className="md-nav-brand-text">
+            <span className="md-title-medium">FCN Tracker</span>
+            <span className="md-body-small md-text-muted">
+              {IS_STATIC_MODE ? 'On-Device Mode' : 'Live Portfolio'}
             </span>
           </div>
+        </div>
 
-          <div className="header-actions">
+        <div className="md-nav-fab-slot">
+          <button
+            id="btn-add-fcn"
+            type="button"
+            className="md-fab"
+            onClick={openNewNoteModal}
+            title="Add Fixed Coupon Note"
+            aria-label="Add FCN"
+          >
+            <Icon name="add" size={24} />
+            <span className="md-nav-fab-label">Add FCN</span>
+          </button>
+        </div>
+
+        <nav className="md-nav-list" aria-label="Main sections">
+          {NAV_DESTINATIONS.map((dest) => {
+            const isActive = activeTab === dest.id;
+            const showBadge = dest.id === 'alerts' && alertBadgeCount > 0;
+            return (
+              <button
+                key={dest.id}
+                id={dest.domId}
+                type="button"
+                className={`md-nav-item${isActive ? ' is-active' : ''}`}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => setActiveTab(dest.id)}
+              >
+                <span className="md-nav-pill">
+                  <Icon name={dest.icon} filled={isActive} size={24} />
+                  {showBadge && <span className="md-nav-badge">{alertBadgeCount}</span>}
+                </span>
+                <span className="md-nav-item-label">{dest.label}</span>
+                {showBadge && <span className="md-nav-drawer-count">{alertBadgeCount}</span>}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="md-nav-footer md-body-small">
+          <span>
+            {notes.length} note{notes.length === 1 ? '' : 's'} tracked
+          </span>
+          {formattedUpdatedAt && (
+            <span className="tabular-nums">
+              {IS_STATIC_MODE ? 'Close' : 'Quotes'} · {formattedUpdatedAt}
+            </span>
+          )}
+        </div>
+      </aside>
+
+      {/* Main Column */}
+      <div className="md-shell-body">
+        {/* Sticky M3 Top App Bar (64px) */}
+        <header className={`md-top-app-bar${isScrolled ? ' is-scrolled' : ''}`}>
+          <div className="md-top-bar-leading">
+            <div className="md-brand-mark md-top-bar-brand-mobile" aria-hidden="true">
+              <Icon name="monitoring" size={20} />
+            </div>
+            <div className="md-top-bar-titles">
+              <h1 className="md-title-large md-top-bar-title">
+                {activeTab === 'portfolio' ? 'FCN Tracker' : activeDestination.pageTitle}
+              </h1>
+              <span className="md-body-small md-top-bar-subtitle tabular-nums">
+                {formattedUpdatedAt
+                  ? `${IS_STATIC_MODE ? 'Close' : 'Updated'} ${formattedUpdatedAt}`
+                  : IS_STATIC_MODE
+                    ? 'On-Device Portfolio'
+                    : 'Fixed Coupon Notes'}
+              </span>
+            </div>
+          </div>
+
+          <div className="md-top-bar-actions">
             {pwa.canInstall && (
               <button
-                id="btn-install-pwa"
+                id="btn-install-pwa-bar"
                 type="button"
-                className="btn"
+                className="md-icon-btn"
                 onClick={() => void pwa.promptInstall()}
                 title="Install FCN Tracker on your device"
+                aria-label="Install app"
               >
-                <Smartphone size={14} />
-                Install App
+                <Icon name="install_mobile" size={24} />
               </button>
             )}
 
             <button
               id="btn-refresh-quotes"
               type="button"
-              className="btn"
+              className="md-icon-btn"
               disabled={refreshingQuotes || notes.length === 0}
               onClick={() => void loadQuotesForNotes(notes, true)}
               title={
@@ -339,38 +486,333 @@ export function App() {
                   ? 'Reload latest daily market close prices'
                   : 'Refresh stock prices from Yahoo Finance'
               }
+              aria-label={refreshingQuotes ? 'Refreshing market prices' : 'Refresh market prices'}
             >
-              <RefreshCw size={14} className={refreshingQuotes ? 'spin' : ''} />
-              {refreshingQuotes
-                ? 'Refreshing...'
-                : IS_STATIC_MODE
-                  ? 'Reload Close Prices'
-                  : 'Refresh Prices'}
+              <Icon name="refresh" size={24} className={refreshingQuotes ? 'spin' : ''} />
             </button>
 
             <button
-              id="btn-export-json"
+              id="btn-theme-toggle"
               type="button"
-              className="btn btn-icon"
-              disabled={notes.length === 0}
-              onClick={handleExportJson}
-              title="Export portfolio JSON backup"
-              aria-label="Export portfolio JSON"
+              className="md-icon-btn"
+              onClick={toggleTheme}
+              title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             >
-              <Download size={15} />
+              <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} size={24} />
             </button>
+          </div>
+        </header>
 
-            <button
-              id="btn-import-json"
-              type="button"
-              className="btn btn-icon"
-              onClick={() => setImportModalOpen(true)}
-              title="Import portfolio JSON (file or paste)"
-              aria-label="Import portfolio JSON"
-            >
-              <Upload size={15} />
-            </button>
+        {refreshingQuotes && (
+          <div className="md-linear-progress" role="progressbar" aria-label="Refreshing quotes">
+            <div className="md-linear-progress-bar" />
+          </div>
+        )}
 
+        <main className="md-main">
+          {/* Error Banner */}
+          {errorBanner && (
+            <div className="md-error-banner" role="alert">
+              <div className="md-error-banner-body">
+                <Icon name="error" size={24} />
+                <span className="md-body-medium">{errorBanner}</span>
+              </div>
+              <div className="md-error-banner-actions">
+                <button
+                  type="button"
+                  className="md-btn md-btn-destructive-text"
+                  onClick={() => {
+                    setErrorBanner(null);
+                    if (notes.length === 0) {
+                      void loadInitialPortfolio();
+                    } else {
+                      void loadQuotesForNotes(notes, true);
+                    }
+                  }}
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  className="md-icon-btn"
+                  onClick={() => setErrorBanner(null)}
+                  aria-label="Dismiss error"
+                >
+                  <Icon name="close" size={20} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* PORTFOLIO VIEW */}
+          {activeTab === 'portfolio' && (
+            <>
+              {/* Prominent Coupon Distribution Alert Banner */}
+              {urgentAlerts.length > 0 && (
+                <section
+                  className={`md-alert-banner${
+                    notifications.dueTodayCount === 0 ? ' is-overdue' : ''
+                  }`}
+                  aria-label="Coupon Distribution Alerts"
+                >
+                  <div className="md-alert-banner-header">
+                    <div className="md-alert-banner-title">
+                      <Icon name="notifications_active" filled size={24} />
+                      <span className="md-title-small">
+                        {notifications.dueTodayCount > 0
+                          ? `${notifications.dueTodayCount} Coupon Distribution${
+                              notifications.dueTodayCount === 1 ? '' : 's'
+                            } Due Today (${notifications.todayIso})`
+                          : `${notifications.overdueCount} Unpaid Past-Due Coupon${
+                              notifications.overdueCount === 1 ? '' : 's'
+                            }`}
+                      </span>
+                    </div>
+
+                    {notifications.permission === 'default' && (
+                      <button
+                        type="button"
+                        className="md-btn md-btn-outlined"
+                        onClick={() => void notifications.requestPermission()}
+                      >
+                        Enable Browser Alerts
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="md-alert-banner-list">
+                    {urgentAlerts.map((alert) => (
+                      <div key={alert.id} className="md-alert-banner-row">
+                        <div className="md-alert-banner-meta">
+                          <span
+                            className={`md-badge ${
+                              alert.kind === 'DUE_TODAY' ? 'md-badge-primary' : 'md-badge-error'
+                            }`}
+                          >
+                            {alert.kind === 'DUE_TODAY'
+                              ? 'Due Today'
+                              : `${Math.abs(alert.daysUntil)}d Overdue`}
+                          </span>
+                          <span className="md-title-small">{alert.noteName}</span>
+                          <span className="md-body-small md-text-muted tabular-nums">
+                            Month {alert.monthIndex}/{alert.totalMonths} · {alert.distributionDate}
+                          </span>
+                        </div>
+
+                        <div className="md-alert-banner-right">
+                          <span className="md-title-small tabular-nums">
+                            {formatCurrency(alert.amount, alert.currency)}
+                          </span>
+                          <button
+                            type="button"
+                            className="md-btn md-btn-tonal has-leading-icon"
+                            onClick={() =>
+                              void handleToggleCouponPaid(
+                                alert.noteId,
+                                alert.distributionDate,
+                                true
+                              )
+                            }
+                          >
+                            <Icon name="check" size={18} />
+                            Mark Paid
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Loading Skeleton State */}
+              {loading ? (
+                <section className="md-section-stack" aria-label="Loading Portfolio">
+                  <div className="md-linear-progress" role="progressbar" aria-label="Loading notes">
+                    <div className="md-linear-progress-bar" />
+                  </div>
+                  <div className="md-summary-grid">
+                    {[0, 1, 2, 3].map((i) => (
+                      <div
+                        key={i}
+                        className="md-skeleton-block"
+                        style={{ height: 108 }}
+                      />
+                    ))}
+                  </div>
+                  <div className="md-skeleton-block" style={{ height: 220 }} />
+                  <div className="md-skeleton-block" style={{ height: 220 }} />
+                </section>
+              ) : notes.length === 0 ? (
+                <section className="md-empty-state" aria-label="Empty Portfolio">
+                  <div className="md-empty-icon-circle">
+                    <Icon name="account_balance_wallet" size={48} />
+                  </div>
+                  <h2 className="md-title-medium" style={{ margin: 0 }}>
+                    Track your Fixed Coupon Notes with clarity
+                  </h2>
+                  <p className="md-body-medium md-empty-description">
+                    Monitor underlying stock Strike and Knock-Out barriers automatically, view
+                    worst-of exposure at a glance, and get notified on every monthly coupon
+                    distribution date.
+                  </p>
+                  <div className="md-empty-actions">
+                    <button
+                      id="btn-empty-add"
+                      type="button"
+                      className="md-btn md-btn-filled has-leading-icon"
+                      onClick={openNewNoteModal}
+                    >
+                      <Icon name="add" size={18} />
+                      Add Your First FCN
+                    </button>
+                    <button
+                      id="btn-empty-import"
+                      type="button"
+                      className="md-btn md-btn-tonal has-leading-icon"
+                      onClick={() => setImportModalOpen(true)}
+                    >
+                      <Icon name="upload" size={18} />
+                      Import Portfolio JSON
+                    </button>
+                    <button
+                      id="btn-empty-load-samples"
+                      type="button"
+                      className="md-btn md-btn-outlined has-leading-icon"
+                      onClick={() => void handleLoadSamples()}
+                    >
+                      <Icon name="auto_awesome" size={18} />
+                      Load Sample Portfolio
+                    </button>
+                  </div>
+                </section>
+              ) : (
+                <>
+                  {/* KPI Summary Cards */}
+                  <PortfolioSummary evaluations={evaluations} />
+
+                  {/* M3 Filter Chips & Search Bar */}
+                  <div className="md-toolbar">
+                    <div className="md-chip-row" role="group" aria-label="Filter notes">
+                      {(
+                        [
+                          ['ALL', 'All'],
+                          ['ACTIVE', 'Active'],
+                          ['BELOW_STRIKE', 'Below Strike'],
+                          ['ABOVE_KO', 'Autocall Ready'],
+                          ['CLOSED', 'Closed'],
+                        ] as Array<[FilterMode, string]>
+                      ).map(([mode, label]) => {
+                        const selected = filter === mode;
+                        return (
+                          <button
+                            key={mode}
+                            type="button"
+                            className={`md-filter-chip${selected ? ' is-selected' : ''}`}
+                            aria-pressed={selected}
+                            onClick={() => setFilter(mode)}
+                          >
+                            {selected && <Icon name="check" size={18} />}
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="md-search-bar">
+                      <Icon name="search" size={20} />
+                      <input
+                        id="input-search"
+                        type="search"
+                        className="md-search-input"
+                        placeholder="Filter note or ticker..."
+                        aria-label="Filter note or ticker"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          className="md-icon-btn"
+                          style={{ marginRight: -12 }}
+                          aria-label="Clear search"
+                          onClick={() => setSearchQuery('')}
+                        >
+                          <Icon name="close" size={20} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Notes List or Filtered Empty State */}
+                  {filteredEvaluations.length === 0 ? (
+                    <section className="md-empty-state" aria-label="No Matching Notes">
+                      <div className="md-empty-icon-circle">
+                        <Icon name="search_off" size={48} />
+                      </div>
+                      <h2 className="md-title-medium" style={{ margin: 0 }}>
+                        No matching notes
+                      </h2>
+                      <p className="md-body-medium md-empty-description">
+                        Try clearing your filter or search term to see all Fixed Coupon Notes.
+                      </p>
+                      <div className="md-empty-actions">
+                        <button
+                          type="button"
+                          className="md-btn md-btn-tonal"
+                          onClick={() => {
+                            setFilter('ALL');
+                            setSearchQuery('');
+                          }}
+                        >
+                          Reset Filters
+                        </button>
+                      </div>
+                    </section>
+                  ) : (
+                    <section className="md-notes-list" aria-label="Fixed Coupon Notes">
+                      {filteredEvaluations.map((ev) => (
+                        <NoteCard
+                          key={ev.note.id}
+                          evaluation={ev}
+                          todayIso={notifications.todayIso}
+                          onEdit={(note) => {
+                            setEditingNote(note);
+                            setModalOpen(true);
+                          }}
+                          onDelete={(id) => void handleDeleteNote(id)}
+                          onToggleCouponPaid={(noteId, date, nextPaid) =>
+                            void handleToggleCouponPaid(noteId, date, nextPaid)
+                          }
+                          onUpdateNoteStatus={(note, nextStatus) =>
+                            void handleUpdateNoteStatus(note, nextStatus)
+                          }
+                          onSetManualPrice={(note, stockId, manualPrice) =>
+                            void handleSetManualPrice(note, stockId, manualPrice)
+                          }
+                        />
+                      ))}
+                    </section>
+                  )}
+                </>
+              )}
+            </>
+          )}
+
+          {/* CALENDAR VIEW */}
+          {activeTab === 'calendar' && (
+            <CouponCalendarView
+              notes={notes}
+              todayIso={notifications.todayIso}
+              onTogglePaid={(noteId, date, nextPaid) =>
+                void handleToggleCouponPaid(noteId, date, nextPaid)
+              }
+              onAddNote={openNewNoteModal}
+            />
+          )}
+
+          {/* ALERTS VIEW */}
+          {activeTab === 'alerts' && (
             <NotificationCenter
               alerts={notifications.alerts}
               permission={notifications.permission}
@@ -382,272 +824,211 @@ export function App() {
                 void handleToggleCouponPaid(noteId, date, true)
               }
             />
+          )}
 
-            <button
-              id="btn-add-fcn"
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                setEditingNote(null);
-                setModalOpen(true);
-              }}
-            >
-              <Plus size={15} />
-              Add FCN
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="main-content">
-        {errorBanner && (
-          <div
-            className="form-error"
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
-          >
-            <span>{errorBanner}</span>
-            <button
-              type="button"
-              className="btn btn-icon btn-sm btn-ghost"
-              onClick={() => setErrorBanner(null)}
-              aria-label="Dismiss error"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        )}
-
-        {/* Prominent Coupon Distribution Alert Banner */}
-        {urgentAlerts.length > 0 && (
-          <section className="coupon-banner" aria-label="Coupon Distribution Alerts">
-            <div className="coupon-banner-header">
-              <div className="coupon-banner-title">
-                <BellRing size={16} />
-                <span>
-                  {notifications.dueTodayCount > 0
-                    ? `${notifications.dueTodayCount} Coupon Distribution${
-                        notifications.dueTodayCount === 1 ? '' : 's'
-                      } Due Today (${notifications.todayIso})`
-                    : `${notifications.overdueCount} Unpaid Past-Due Coupon${
-                        notifications.overdueCount === 1 ? '' : 's'
-                      }`}
-                </span>
-              </div>
-
-              {notifications.permission === 'default' && (
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => void notifications.requestPermission()}
-                >
-                  Enable Browser Alerts
-                </button>
-              )}
-            </div>
-
-            <div className="coupon-banner-list">
-              {urgentAlerts.map((alert) => (
-                <div key={alert.id} className="coupon-banner-row">
-                  <div className="coupon-banner-row-meta">
-                    <span
-                      className={`badge ${
-                        alert.kind === 'DUE_TODAY' ? 'badge-warn' : 'badge-strike'
-                      }`}
-                    >
-                      {alert.kind === 'DUE_TODAY'
-                        ? 'Due Today'
-                        : `${Math.abs(alert.daysUntil)}d Overdue`}
-                    </span>
-                    <strong>{alert.noteName}</strong>
-                    <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
-                      Month {alert.monthIndex}/{alert.totalMonths} ·{' '}
-                      <span className="mono">{alert.distributionDate}</span>
-                    </span>
+          {/* DATA & SETTINGS VIEW */}
+          {activeTab === 'settings' && (
+            <div className="md-section-stack" aria-label="Data and Settings">
+              {/* Appearance */}
+              <section className="md-card-outlined md-settings-card">
+                <div className="md-settings-card-header">
+                  <h2 className="md-title-medium" style={{ margin: 0 }}>
+                    Appearance
+                  </h2>
+                </div>
+                <div className="md-list-item">
+                  <div className="md-list-item-leading">
+                    <div className="md-list-avatar is-secondary">
+                      <Icon name={theme === 'dark' ? 'dark_mode' : 'light_mode'} size={20} />
+                    </div>
+                    <div className="md-list-item-text">
+                      <span className="md-body-large">Dark Theme</span>
+                      <span className="md-body-small md-text-muted">
+                        Currently using {theme === 'dark' ? 'Dark' : 'Light'} Material Design 3
+                        theme
+                      </span>
+                    </div>
                   </div>
+                  <div className="md-list-item-trailing">
+                    <label className="md-switch-control">
+                      <span className="sr-only">Toggle dark theme</span>
+                      <span className="md-switch">
+                        <input
+                          type="checkbox"
+                          checked={theme === 'dark'}
+                          onChange={toggleTheme}
+                        />
+                        <span className="md-switch-track">
+                          <span className="md-switch-thumb">
+                            {theme === 'dark' && <Icon name="check" size={18} />}
+                          </span>
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              </section>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <strong className="mono">
-                      {formatCurrency(alert.amount, alert.currency)}
-                    </strong>
+              {/* Portfolio Backup & Data */}
+              <section className="md-card-outlined md-settings-card">
+                <div className="md-settings-card-header">
+                  <div>
+                    <h2 className="md-title-medium" style={{ margin: 0 }}>
+                      Portfolio Data &amp; Backup
+                    </h2>
+                    <p className="md-body-small md-text-muted" style={{ margin: '4px 0 0' }}>
+                      Export, import, or populate sample Fixed Coupon Notes.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="md-list-item">
+                  <div className="md-list-item-leading">
+                    <div className="md-list-avatar">
+                      <Icon name="download" size={20} />
+                    </div>
+                    <div className="md-list-item-text">
+                      <span className="md-body-large">Export Portfolio JSON</span>
+                      <span className="md-body-small md-text-muted">
+                        Download a backup of your {notes.length} note
+                        {notes.length === 1 ? '' : 's'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="md-list-item-trailing">
                     <button
+                      id="btn-export-json"
                       type="button"
-                      className="btn btn-sm btn-primary"
-                      onClick={() =>
-                        void handleToggleCouponPaid(alert.noteId, alert.distributionDate, true)
-                      }
+                      className="md-btn md-btn-tonal has-leading-icon"
+                      disabled={notes.length === 0}
+                      onClick={handleExportJson}
                     >
-                      <Check size={13} />
-                      Mark Paid
+                      <Icon name="download" size={18} />
+                      Export JSON
                     </button>
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
-        )}
 
-        {/* KPI Summary Strip */}
-        {notes.length > 0 && <PortfolioSummary evaluations={evaluations} />}
-
-        {/* Navigation Tabs & Filters */}
-        {notes.length > 0 && (
-          <div className="toolbar">
-            <div className="tab-group" role="tablist" aria-label="Views">
-              <button
-                id="tab-portfolio"
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'portfolio'}
-                className={`tab-btn ${activeTab === 'portfolio' ? 'active' : ''}`}
-                onClick={() => setActiveTab('portfolio')}
-              >
-                Notes Portfolio ({notes.length})
-              </button>
-              <button
-                id="tab-calendar"
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'calendar'}
-                className={`tab-btn ${activeTab === 'calendar' ? 'active' : ''}`}
-                onClick={() => setActiveTab('calendar')}
-              >
-                12-Month Coupon Calendar
-              </button>
-            </div>
-
-            {activeTab === 'portfolio' && (
-              <div className="filter-group">
-                {(
-                  [
-                    ['ALL', 'All'],
-                    ['ACTIVE', 'Active'],
-                    ['BELOW_STRIKE', 'Below Strike'],
-                    ['ABOVE_KO', 'Autocall Ready'],
-                    ['CLOSED', 'Closed'],
-                  ] as Array<[FilterMode, string]>
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className={`filter-pill ${filter === mode ? 'active' : ''}`}
-                    onClick={() => setFilter(mode)}
-                  >
-                    {label}
-                  </button>
-                ))}
-
-                <div className="search-wrap">
-                  <Search size={14} className="search-icon" />
-                  <input
-                    id="input-search"
-                    type="search"
-                    className="search-input"
-                    placeholder="Filter note or ticker..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
+                <div className="md-list-item">
+                  <div className="md-list-item-leading">
+                    <div className="md-list-avatar is-secondary">
+                      <Icon name="upload" size={20} />
+                    </div>
+                    <div className="md-list-item-text">
+                      <span className="md-body-large">Import Portfolio JSON</span>
+                      <span className="md-body-small md-text-muted">
+                        Upload a .json backup file or paste JSON directly
+                      </span>
+                    </div>
+                  </div>
+                  <div className="md-list-item-trailing">
+                    <button
+                      id="btn-import-json"
+                      type="button"
+                      className="md-btn md-btn-outlined has-leading-icon"
+                      onClick={() => setImportModalOpen(true)}
+                    >
+                      <Icon name="upload" size={18} />
+                      Import JSON
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        )}
 
-        {/* Main Workspace Body */}
-        {loading ? (
-          <div className="empty-state">
-            <p>Loading Fixed Coupon Notes...</p>
-          </div>
-        ) : notes.length === 0 ? (
-          <section className="empty-state" aria-label="Empty Portfolio">
-            <h2>Track your Fixed Coupon Notes with clarity</h2>
-            <p>
-              Monitor underlying stock Strike and Knock-Out barriers automatically via Yahoo
-              Finance, view worst-of exposure at a glance, and get notified on every monthly
-              coupon distribution date.
-            </p>
-            <div className="empty-actions">
-              <button
-                id="btn-empty-add"
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  setEditingNote(null);
-                  setModalOpen(true);
-                }}
-              >
-                <Plus size={15} />
-                Add Your First FCN
-              </button>
-              <button
-                id="btn-empty-import"
-                type="button"
-                className="btn"
-                onClick={() => setImportModalOpen(true)}
-              >
-                <Upload size={15} />
-                Import Portfolio JSON
-              </button>
-              <button
-                id="btn-load-samples"
-                type="button"
-                className="btn"
-                onClick={() => void handleLoadSamples()}
-              >
-                <Sparkles size={15} />
-                Load Sample Portfolio
-              </button>
+                <div className="md-list-item">
+                  <div className="md-list-item-leading">
+                    <div className="md-list-avatar is-tertiary">
+                      <Icon name="auto_awesome" size={20} />
+                    </div>
+                    <div className="md-list-item-text">
+                      <span className="md-body-large">Sample Portfolio</span>
+                      <span className="md-body-small md-text-muted">
+                        Add demo FCN notes including a coupon distribution due today
+                      </span>
+                    </div>
+                  </div>
+                  <div className="md-list-item-trailing">
+                    <button
+                      id="btn-load-samples"
+                      type="button"
+                      className="md-btn md-btn-outlined has-leading-icon"
+                      onClick={() => void handleLoadSamples()}
+                    >
+                      <Icon name="auto_awesome" size={18} />
+                      Load Samples
+                    </button>
+                  </div>
+                </div>
+
+                {pwa.canInstall && (
+                  <div className="md-list-item">
+                    <div className="md-list-item-leading">
+                      <div className="md-list-avatar">
+                        <Icon name="install_mobile" size={20} />
+                      </div>
+                      <div className="md-list-item-text">
+                        <span className="md-body-large">Install App</span>
+                        <span className="md-body-small md-text-muted">
+                          Add FCN Tracker to your home screen for quick offline access
+                        </span>
+                      </div>
+                    </div>
+                    <div className="md-list-item-trailing">
+                      <button
+                        id="btn-install-pwa"
+                        type="button"
+                        className="md-btn md-btn-filled has-leading-icon"
+                        onClick={() => void pwa.promptInstall()}
+                      >
+                        <Icon name="install_mobile" size={18} />
+                        Install
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
             </div>
-          </section>
-        ) : activeTab === 'calendar' ? (
-          <CouponCalendarView
-            notes={notes}
-            todayIso={notifications.todayIso}
-            onTogglePaid={(noteId, date, nextPaid) =>
-              void handleToggleCouponPaid(noteId, date, nextPaid)
-            }
-          />
-        ) : filteredEvaluations.length === 0 ? (
-          <div className="empty-state">
-            <h2>No matching notes</h2>
-            <p>Try clearing your filter or search term to see all Fixed Coupon Notes.</p>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                setFilter('ALL');
-                setSearchQuery('');
-              }}
-            >
-              Reset Filters
-            </button>
-          </div>
-        ) : (
-          <section className="notes-list" aria-label="Fixed Coupon Notes">
-            {filteredEvaluations.map((ev) => (
-              <NoteCard
-                key={ev.note.id}
-                evaluation={ev}
-                todayIso={notifications.todayIso}
-                onEdit={(note) => {
-                  setEditingNote(note);
-                  setModalOpen(true);
-                }}
-                onDelete={(id) => void handleDeleteNote(id)}
-                onToggleCouponPaid={(noteId, date, nextPaid) =>
-                  void handleToggleCouponPaid(noteId, date, nextPaid)
-                }
-                onUpdateNoteStatus={(note, nextStatus) =>
-                  void handleUpdateNoteStatus(note, nextStatus)
-                }
-                onSetManualPrice={(note, stockId, manualPrice) =>
-                  void handleSetManualPrice(note, stockId, manualPrice)
-                }
-              />
-            ))}
-          </section>
-        )}
-      </main>
+          )}
+        </main>
+      </div>
 
+      {/* Mobile Floating Action Button (<600px) */}
+      {showMobileFab && (
+        <button
+          id="btn-add-fcn-mobile"
+          type="button"
+          className="md-fab md-fab-mobile"
+          onClick={openNewNoteModal}
+          aria-label="Add Fixed Coupon Note"
+          title="Add FCN"
+        >
+          <Icon name="add" size={24} />
+        </button>
+      )}
+
+      {/* Compact Mobile Bottom Navigation Bar (<600px) */}
+      <nav className="md-bottom-nav" aria-label="Bottom Navigation">
+        {NAV_DESTINATIONS.map((dest) => {
+          const isActive = activeTab === dest.id;
+          const showBadge = dest.id === 'alerts' && alertBadgeCount > 0;
+          return (
+            <button
+              key={dest.id}
+              type="button"
+              className={`md-bottom-nav-item${isActive ? ' is-active' : ''}`}
+              aria-current={isActive ? 'page' : undefined}
+              onClick={() => setActiveTab(dest.id)}
+            >
+              <span className="md-bottom-nav-pill">
+                <Icon name={dest.icon} filled={isActive} size={24} />
+                {showBadge && <span className="md-bottom-nav-badge">{alertBadgeCount}</span>}
+              </span>
+              <span className="md-label-medium">{dest.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Modals / Bottom Sheets */}
       {modalOpen && (
         <NoteFormModal
           initialNote={editingNote}
@@ -666,26 +1047,22 @@ export function App() {
         />
       )}
 
+      {/* M3 Snackbars */}
       {toasts.length > 0 && (
-        <div className="toast-container" aria-live="polite">
+        <div className="md-snackbar-stack" aria-live="polite">
           {toasts.map((t) => (
-            <div key={t.id} className="toast">
-              <div>
-                <div className="toast-title">{t.title}</div>
-                <div className="toast-body">{t.body}</div>
+            <div key={t.id} className="md-snackbar" role="status">
+              <div className="md-snackbar-content">
+                <span className="md-label-large">{t.title}</span>
+                <span className="md-body-small">{t.body}</span>
               </div>
               <button
                 type="button"
-                className="btn btn-icon btn-sm"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'rgba(255,255,255,0.75)',
-                }}
-                aria-label="Dismiss toast"
+                className="md-snackbar-action md-label-large"
+                aria-label="Dismiss notification"
                 onClick={() => setToasts((prev) => prev.filter((item) => item.id !== t.id))}
               >
-                <X size={14} />
+                Dismiss
               </button>
             </div>
           ))}
