@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BellRing,
   Check,
@@ -38,6 +38,7 @@ import { PortfolioSummary } from './components/PortfolioSummary.tsx';
 import { NoteCard } from './components/NoteCard.tsx';
 import { CouponCalendarView } from './components/CouponCalendarView.tsx';
 import { NoteFormModal } from './components/NoteFormModal.tsx';
+import { ImportModal } from './components/ImportModal.tsx';
 
 type ViewTab = 'portfolio' | 'calendar';
 type FilterMode = 'ALL' | 'ACTIVE' | 'BELOW_STRIKE' | 'ABOVE_KO' | 'CLOSED';
@@ -61,10 +62,9 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<FixedCouponNote | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const pushToast = useCallback((title: string, body: string) => {
     const id = `${Date.now()}-${Math.random()}`;
@@ -275,22 +275,14 @@ export function App() {
     URL.revokeObjectURL(url);
   }
 
-  async function handleImportFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      const rawList = Array.isArray(parsed) ? parsed : parsed?.notes;
-      const merged = await importNotes(rawList, false);
-      setNotes(merged);
-      pushToast('Portfolio Imported', `Imported ${rawList.length} note(s).`);
-      void loadQuotesForNotes(merged, false);
-    } catch (err: unknown) {
-      setErrorBanner(err instanceof Error ? err.message : 'Failed to import JSON file.');
-    } finally {
-      e.target.value = '';
-    }
+  async function handleImportNotes(
+    rawList: Partial<NoteCreateInput>[],
+    replace: boolean
+  ) {
+    const merged = await importNotes(rawList, replace);
+    setNotes(merged);
+    pushToast('Portfolio Imported', `Imported ${rawList.length} note(s).`);
+    void loadQuotesForNotes(merged, false);
   }
 
   const urgentAlerts = notifications.alerts.filter(
@@ -372,19 +364,12 @@ export function App() {
               id="btn-import-json"
               type="button"
               className="btn btn-icon"
-              onClick={() => fileInputRef.current?.click()}
-              title="Import portfolio JSON"
+              onClick={() => setImportModalOpen(true)}
+              title="Import portfolio JSON (file or paste)"
               aria-label="Import portfolio JSON"
             >
               <Upload size={15} />
             </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              style={{ display: 'none' }}
-              onChange={(e) => void handleImportFile(e)}
-            />
 
             <NotificationCenter
               alerts={notifications.alerts}
@@ -597,7 +582,7 @@ export function App() {
                 id="btn-empty-import"
                 type="button"
                 className="btn"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => setImportModalOpen(true)}
               >
                 <Upload size={15} />
                 Import Portfolio JSON
@@ -671,6 +656,13 @@ export function App() {
             setEditingNote(null);
           }}
           onSave={handleSaveNote}
+        />
+      )}
+
+      {importModalOpen && (
+        <ImportModal
+          onClose={() => setImportModalOpen(false)}
+          onImport={handleImportNotes}
         />
       )}
 
